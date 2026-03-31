@@ -1,0 +1,196 @@
+phases:
+  ingest-data:
+    mode: command
+    command:
+      program: bash
+      args: ["-c", "cd {{project_root}} && bash scripts/ingest-data.sh"]
+      cwd_mode: project_root
+      timeout_secs: 60
+
+  calculate-metrics:
+    mode: agent
+    agent: metric-calculator
+    directive: |
+      Read output/normalized-data.json and config/optimization-rules.yaml.
+      Calculate all derived metrics (CTR, CVR, CPA, ROAS, Quality Score, Efficiency Index)
+      for each campaign in the dataset.
+
+      Use the account-level benchmarks in optimization-rules.yaml to:
+      1. Compute z-scores for each metric across all campaigns
+      2. Flag campaigns with |z-score| > 2.0 as anomalies
+      3. Flag campaigns where spend > 0 but conversions = 0 (infinite CPA)
+      4. Compute day-over-day metric changes and flag deltas > 50%
+
+      Write output/metrics-report.yaml with:
+      - campaigns: list of per-campaign metrics objects
+      - account_averages: CTR, CVR, CPA, ROAS averages across all campaigns
+      - anomalies: list of flagged campaigns with anomaly type and value
+      - metrics_summary: portfolio-level aggregates (total spend, total revenue, portfolio ROAS, portfolio CPA)
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  segment-analysis:
+    mode: agent
+    agent: segment-analyst
+    directive: |
+      Read output/metrics-report.yaml, config/segment-definitions.yaml, and check memory for
+      historical segment data from previous optimization runs.
+
+      Classify each campaign into a performance tier:
+      - STAR: high ROAS, good CPA, strong CTR — scale aggressively
+      - GROWTH: positive trend, approaching star thresholds — nurture
+      - WATCH: declining or mixed signals — reduce spend, diagnose
+      - PAUSE: below minimum thresholds or consistently poor — stop waste
+
+      Use sequential-thinking to reason through ambiguous cases systematically.
+      For each campaign write:
+        campaign_id, campaign_name, tier, confidence (0.0-1.0),
+        root_cause (string), primary_lever (string), metrics_snapshot (key metrics)
+
+      Check memory for campaigns that were previously PAUSE tier — persistent poor performance
+      warrants stronger action.
+
+      Write output/segment-classifications.yaml.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  segment-review:
+    mode: agent
+    agent: segment-analyst
+    directive: |
+      Review the segment classifications you just produced in output/segment-classifications.yaml.
+      Cross-check every classification against the threshold definitions in config/segment-definitions.yaml
+      and the raw metrics in output/metrics-report.yaml.
+
+      Verify:
+      1. No campaigns were missed — every campaign_id in metrics-report appears in classifications
+      2. Tier assignments match metric thresholds (a STAR campaign must have ROAS >= 3.0 unless explicitly documented)
+      3. Confidence levels are calibrated — high confidence requires sufficient data volume
+      4. Root cause analyses are specific and actionable, not generic
+
+      If you find inconsistencies, reclassify the affected campaigns inline and note the correction.
+      If the classifications look correct and complete, advance.
+
+      Return a decision:
+      - verdict: "advance" if classifications are accurate and complete
+      - verdict: "rework" if significant inconsistencies were found that require re-running analysis
+      - reasoning: explain what you checked and what you found
+    decision_contract:
+      required_fields: [verdict, reasoning]
+    capabilities:
+      mutates_state: false
+      writes_files: false
+
+  optimize-bids:
+    mode: agent
+    agent: bid-optimizer
+    directive: |
+      Read output/segment-classifications.yaml, output/metrics-report.yaml,
+      and config/optimization-rules.yaml. Check memory for records of past bid adjustments
+      and their outcomes.
+
+      For each campaign, apply bid adjustment rules based on its segment tier:
+      - STAR: +15% to +25% (larger increase if ROAS headroom > 2.0 and impression share < 80%)
+      - GROWTH: +5% to +10% (conservative — nurture without overpaying)
+      - WATCH: -10% to -20% (protect spend, tighter for higher-spend campaigns)
+      - PAUSE: -50% to -80% or minimum allowed bid
+
+      Do not recommend increases for campaigns flagged as anomalies in metrics-report unless
+      the anomaly is a positive spike with explanation.
+
+      Do not repeat a bid adjustment direction that failed in the previous run (check memory).
+      Use impression share data where available to calibrate increase magnitude.
+
+      Write output/bid-adjustments.yaml with per-campaign recommendations.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  allocate-budget:
+    mode: agent
+    agent: budget-allocator
+    directive: |
+      Read output/bid-adjustments.yaml, output/segment-classifications.yaml,
+      and config/budget-constraints.yaml. Use sequential-thinking to solve the
+      budget reallocation as a constrained optimization problem.
+
+      Steps:
+      1. Sum total current budget across all campaigns
+      2. Calculate target allocation per tier:
+         - STAR: +20% to +40% (cap at 30% of total portfolio)
+         - GROWTH: +10% to +20%
+         - WATCH: -20% to -30%
+         - PAUSE: reduce to minimum floor or zero
+      3. Solve iteratively — reallocating from PAUSE/WATCH creates budget for STAR/GROWTH
+      4. Verify all hard constraints are satisfied:
+         - No campaign > 30% of total budget
+         - All active campaigns >= minimum spend floor
+         - All changes within +/- 40% daily cap
+         - Total budget conserved (sum exactly equals current total)
+      5. Calculate projected portfolio-level ROAS and CPA after reallocation
+
+      Write output/budget-allocation.yaml with per-campaign allocations and portfolio projections.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  budget-review:
+    mode: agent
+    agent: bid-optimizer
+    directive: |
+      Review the budget allocation in output/budget-allocation.yaml against
+      the hard constraints in config/budget-constraints.yaml.
+
+      Verify:
+      1. Total budget is conserved (sum of recommended_budget = original total, within $0.01 tolerance)
+      2. No campaign exceeds 30% of total portfolio budget
+      3. All active campaigns meet their minimum spend floor
+      4. All daily budget changes are within the +/- 40% cap
+      5. Projected portfolio ROAS is >= minimum acceptable ROAS in optimization-rules.yaml
+
+      If any constraint is violated, return rework with specific details of which constraints failed.
+      If all constraints pass and the allocation looks defensible, advance.
+
+      Return a decision:
+      - verdict: "advance" if allocation is sound and all constraints satisfied
+      - verdict: "rework" if constraint violations or high-risk allocation patterns found
+      - reasoning: list each constraint checked and whether it passed or failed
+    decision_contract:
+      required_fields: [verdict, reasoning]
+    capabilities:
+      mutates_state: false
+      writes_files: false
+
+  generate-report:
+    mode: command
+    command:
+      program: bash
+      args: ["-c", "cd {{project_root}} && bash scripts/compile-report.sh"]
+      cwd_mode: project_root
+      timeout_secs: 60
+
+  executive-summary:
+    mode: agent
+    agent: report-generator
+    directive: |
+      Read output/optimization-report.md and all output YAML files.
+      Read memory to retrieve last run's portfolio health metrics for trend comparison.
+
+      Write a concise executive summary to output/executive-summary.md using the
+      structure in templates/executive-summary.md as a guide. Include:
+
+      1. Portfolio Health Scorecard (table: tier | count | % of campaigns | avg ROAS | avg CPA)
+      2. Top 3 Actions (most impactful changes, ranked by projected $ impact)
+      3. Before vs. After Projections (portfolio ROAS and CPA with/without recommendations)
+      4. Anomalies Requiring Human Review (any high-uncertainty campaigns or data quality issues)
+      5. Week-over-Week Trend (portfolio ROAS and CPA vs. previous run from memory)
+
+      After writing the summary, save the current run's portfolio metrics to memory:
+      - date, campaign counts per tier, portfolio ROAS, portfolio CPA, top recommended actions
+
+      Keep the summary under 400 words. Write for a VP of Marketing reader.
+    capabilities:
+      mutates_state: true
+      writes_files: true

@@ -1,0 +1,52 @@
+{
+  "total_campaigns": 10,
+  "total_rows": 30,
+  "completeness_pct": 100.0,
+  "flagged_rows": [],
+  "date_range": {
+    "start": "2026-03-28",
+    "end": "2026-03-30"
+  },
+  "campaigns": [
+    {
+      "id": "CAM001",
+      "name": "Brand Awareness - US"
+    },
+    {
+      "id": "CAM002",
+      "name": "Retargeting - Cart Abandoners"
+    },
+    {
+      "id": "CAM003",
+      "name": "Prospecting - Lookalike"
+    },
+    {
+      "id": "CAM004",
+      "name": "Competitor Keywords"
+    },
+    {
+      "id": "CAM005",
+      "name": "Email List - High Value"
+    },
+    {
+      "id": "CAM006",
+      "name": "Mobile App - Android"
+    },
+    {
+      "id": "CAM007",
+      "name": "YouTube Pre-Roll"
+    },
+    {
+      "id": "CAM008",
+      "name": "Shopping - Best Sellers"
+    },
+    {
+      "id": "CAM009",
+      "name": "Display - Awareness"
+    },
+    {
+      "id": "CAM010",
+      "name": "Search - Branded"
+    }
+  ]
+}

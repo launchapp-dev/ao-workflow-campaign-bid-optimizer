@@ -1,0 +1,72 @@
+# Segment Definitions — Performance Tier Classification Thresholds
+# Agents use these thresholds to classify campaigns into tiers
+
+tiers:
+  star:
+    label: "Star"
+    description: "High-performing campaigns that deserve aggressive investment"
+    color: "green"
+    criteria:
+      roas_min: 3.0
+      cpa_max_multiplier: 1.0    # CPA must be <= 1.0x target_cpa
+      ctr_min_multiplier: 1.5    # CTR must be >= 1.5x account average
+      trend_requirement: "stable or improving"
+    action: "Scale up — increase bids 15-25%, increase budget 20-40%"
+
+  growth:
+    label: "Growth"
+    description: "Improving campaigns with positive momentum not yet at star thresholds"
+    color: "blue"
+    criteria:
+      roas_min: 2.0
+      roas_max: 3.0
+      week_over_week_roas_improvement_min: 0.05   # At least 5% WoW improvement
+      trend_requirement: "improving"
+    action: "Nurture — increase bids 5-10%, increase budget 10-20%"
+
+  watch:
+    label: "Watch"
+    description: "Declining or mixed-signal campaigns requiring investigation"
+    color: "yellow"
+    criteria:
+      roas_min: 1.5
+      roas_max: 2.0
+      # OR: ROAS above 2.0 but declining week-over-week
+      week_over_week_roas_decline_threshold: -0.1  # >10% WoW decline triggers watch
+      trend_requirement: "declining or flat"
+    action: "Protect — decrease bids 10-20%, decrease budget 20-30%, diagnose root cause"
+
+  pause:
+    label: "Pause"
+    description: "Consistently poor performing campaigns burning budget"
+    color: "red"
+    criteria:
+      roas_max: 1.5
+      cpa_min_multiplier: 2.0    # CPA must be >= 2x target_cpa
+      min_consecutive_poor_days: 3
+      # OR: ROAS < 1.0 for any period (spending more than earning)
+    action: "Stop — decrease bids 50-80% or pause, reallocate budget to star/growth"
+
+# Confidence calibration
+confidence:
+  high:
+    min_impressions: 5000
+    min_conversions: 20
+    min_days_data: 14
+  medium:
+    min_impressions: 1000
+    min_conversions: 5
+    min_days_data: 7
+  low:
+    description: "Anything below medium thresholds — classify conservatively"
+    recommendation: "Use watch or pause if uncertain; do not assign star with low confidence"
+
+# Special cases
+edge_cases:
+  new_campaigns:
+    days_threshold: 7             # Campaigns < 7 days old
+    rule: "Assign growth tier regardless of metrics — insufficient data for accurate classification"
+  seasonal_adjustment:
+    rule: "Flag campaigns during known seasonal peaks/troughs — adjust thresholds accordingly"
+  anomaly_override:
+    rule: "Campaigns with z-score > 2.0 anomaly flags get confidence capped at 0.5"

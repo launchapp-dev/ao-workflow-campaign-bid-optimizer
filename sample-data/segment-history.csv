@@ -1,0 +1,11 @@
+campaign_id,campaign_name,week_start,tier,confidence,portfolio_roas,portfolio_cpa
+CAM001,Brand Awareness - US,2026-03-23,growth,0.82,3.74,42.60
+CAM002,Retargeting - Cart Abandoners,2026-03-23,star,0.95,3.85,18.69
+CAM003,Prospecting - Lookalike,2026-03-23,watch,0.78,0.90,80.33
+CAM004,Competitor Keywords,2026-03-23,pause,0.70,0.79,90.88
+CAM005,Email List - High Value,2026-03-23,star,0.92,6.65,10.82
+CAM006,Mobile App - Android,2026-03-23,pause,0.68,0.67,101.89
+CAM007,YouTube Pre-Roll,2026-03-23,pause,0.88,0.53,132.00
+CAM008,Shopping - Best Sellers,2026-03-23,star,0.97,4.49,17.81
+CAM009,Display - Awareness,2026-03-23,pause,0.85,0.39,163.47
+CAM010,Search - Branded,2026-03-23,star,0.94,6.99,10.05

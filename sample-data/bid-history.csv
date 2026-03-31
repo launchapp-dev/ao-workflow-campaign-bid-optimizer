@@ -1,0 +1,8 @@
+campaign_id,campaign_name,date,action,old_bid,new_bid,adjustment_pct,rationale,outcome_roas_before,outcome_roas_after,outcome_days
+CAM001,Brand Awareness - US,2026-03-23,increase,0.75,0.85,13.3,Growth tier - nurture momentum,3.2,3.74,7
+CAM003,Prospecting - Lookalike,2026-03-23,decrease,0.80,0.65,-18.8,Watch tier - declining CVR,1.1,0.9,7
+CAM004,Competitor Keywords,2026-03-23,decrease,2.20,1.80,-18.2,Watch tier - high CPA,0.85,0.79,7
+CAM006,Mobile App - Android,2026-03-23,decrease,1.10,0.95,-13.6,Watch tier - ROAS below threshold,0.72,0.67,7
+CAM007,YouTube Pre-Roll,2026-03-16,decrease,0.55,0.40,-27.3,Pause tier - persistent poor ROAS,0.6,0.53,14
+CAM008,Shopping - Best Sellers,2026-03-23,increase,0.95,1.10,15.8,Star tier - scale winner,4.35,4.49,7
+CAM010,Search - Branded,2026-03-23,increase,1.90,2.20,15.8,Star tier - strong ROAS and CVR,6.8,6.99,7

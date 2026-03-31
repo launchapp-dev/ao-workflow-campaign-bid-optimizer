@@ -1,0 +1,18 @@
+schedules:
+  - id: hourly-metrics
+    cron: "0 * * * *"
+    workflow_ref: quick-analysis
+    enabled: true
+    description: "Hourly campaign health check — refresh metrics and segment classifications without changing bids or budget"
+
+  - id: daily-optimize
+    cron: "0 6 * * *"
+    workflow_ref: optimize
+    enabled: true
+    description: "Daily bid optimization cycle at 6 AM — full pipeline including bid adjustments and budget reallocation"
+
+  - id: weekly-report
+    cron: "0 9 * * 1"
+    workflow_ref: optimize
+    enabled: true
+    description: "Monday 9 AM weekly optimization report — includes week-over-week trend analysis from memory"

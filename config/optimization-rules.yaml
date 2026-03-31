@@ -1,0 +1,66 @@
+# Optimization Rules — Campaign Bid Optimizer
+# Thresholds, guardrails, and bid adjustment rules
+
+# Account-level benchmarks (update these to match your account)
+benchmarks:
+  target_roas: 3.5          # Target return on ad spend
+  target_cpa: 45.00         # Target cost per acquisition (USD)
+  avg_ctr: 0.025            # Average click-through rate (2.5%)
+  avg_cvr: 0.035            # Average conversion rate (3.5%)
+  min_acceptable_roas: 1.5  # Portfolio ROAS floor — below this triggers alert
+
+# Bid adjustment rules by segment tier
+bid_rules:
+  star:
+    min_increase_pct: 15
+    max_increase_pct: 25
+    conditions:
+      - "ROAS >= 3.0"
+      - "impression_share < 80% (otherwise diminishing returns)"
+    rationale: "Scale winners aggressively while impression share allows room"
+
+  growth:
+    min_increase_pct: 5
+    max_increase_pct: 10
+    conditions:
+      - "week_over_week_roas_change > 0"
+      - "not yet at star thresholds"
+    rationale: "Nurture positive momentum without overpaying"
+
+  watch:
+    min_decrease_pct: 10
+    max_decrease_pct: 20
+    conditions:
+      - "ROAS between 1.5 and star_threshold"
+      - "declining week-over-week"
+    rationale: "Protect spend while diagnosing root cause"
+
+  pause:
+    min_decrease_pct: 50
+    max_decrease_pct: 80
+    fallback: "minimum_allowed_bid"
+    conditions:
+      - "ROAS < 1.5 for 3+ consecutive days"
+      - "CPA > 2x target_cpa with no improving trend"
+    rationale: "Stop bleeding budget immediately"
+
+# Bid elasticity estimates (for ROAS projection after bid change)
+# roas_change = bid_change_pct * elasticity
+bid_elasticity:
+  star: -0.4       # 10% bid increase → ~4% ROAS decrease (winner already efficient)
+  growth: -0.3     # 10% bid increase → ~3% ROAS decrease
+  watch: 0.2       # 10% bid decrease → ~2% ROAS improvement (less waste)
+  pause: 0.1       # Bid reductions save spend but minimal conversion recovery
+
+# Anomaly detection thresholds
+anomaly_detection:
+  z_score_threshold: 2.0          # Flag metrics deviating > 2 standard deviations
+  day_over_day_change_pct: 50     # Flag >50% day-over-day swings
+  min_impressions_for_confidence: 500   # Campaigns with fewer impressions get lower confidence scores
+  min_conversions_for_cpa: 5      # CPA unreliable below 5 conversions
+
+# Reporting
+reporting:
+  include_anomaly_detail: true
+  include_historical_comparison: true
+  projection_window_days: 7       # Project impact over next 7 days

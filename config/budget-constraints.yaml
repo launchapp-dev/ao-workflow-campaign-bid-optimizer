@@ -1,0 +1,44 @@
+# Budget Constraints — Hard limits for budget reallocation
+# The budget-allocator and budget-review agents enforce these constraints
+
+portfolio:
+  total_daily_budget: 10000.00   # Total daily portfolio budget (USD) — update to match your account
+  currency: "USD"
+  min_acceptable_portfolio_roas: 2.0   # Alert if projected portfolio ROAS falls below this
+
+# Per-campaign constraints
+per_campaign:
+  max_budget_share_pct: 30      # No single campaign may receive more than 30% of total budget
+  min_budget_floor: 50.00       # Minimum daily spend for any active campaign (avoids learning phase restart)
+  max_daily_change_pct: 40      # Maximum daily budget increase or decrease (ad platform learning stability)
+
+# Tier-level budget allocation targets (as % of total portfolio budget)
+# These are targets, not hard limits — constraints above take precedence
+tier_allocation_targets:
+  star:
+    min_pct: 40
+    max_pct: 60
+    rationale: "Stars should receive majority of budget"
+  growth:
+    min_pct: 20
+    max_pct: 35
+    rationale: "Growth campaigns need fuel to scale"
+  watch:
+    min_pct: 5
+    max_pct: 20
+    rationale: "Minimal spend while diagnosing issues"
+  pause:
+    min_pct: 0
+    max_pct: 5
+    rationale: "Paused campaigns get floor spend only"
+
+# Ramp-up limits (to avoid triggering ad platform learning phases)
+ramp_limits:
+  max_single_increase_pct: 40   # Never increase a single campaign budget by more than 40%/day
+  max_single_decrease_pct: 40   # Never decrease a single campaign budget by more than 40%/day
+  new_campaign_ramp_days: 14    # New campaigns (< 14 days) should not receive more than 2x initial budget
+
+# Emergency circuit breakers
+circuit_breakers:
+  max_spend_before_review: 500.00   # Pause all changes if any campaign spends $500 with ROAS < 1.0
+  daily_loss_threshold: 2000.00     # Alert if portfolio loses more than $2000/day (revenue < spend)
